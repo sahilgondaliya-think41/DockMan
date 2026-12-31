@@ -4,9 +4,9 @@ Levels describe dependencies between backend business modules. A module may depe
 
 ## Level 0 — Foundation modules
 
-### Identity
+### Core
 
-- **Responsibility:** User identity and authentication for the single application role.
+- **Responsibility:** Shared application foundations, including user identity and authentication for the single application role.
 - **Exposes:** Authenticate users and provide authenticated user identity details.
 - **Depends on:** None.
 
@@ -19,7 +19,7 @@ Levels describe dependencies between backend business modules. A module may depe
 ### Products
 
 - **Responsibility:** Product catalog information used by purchasing and inventory workflows.
-- **Exposes:** Retrieve product details.
+- **Exposes:** List products and retrieve product details.
 - **Depends on:** None.
 
 ## Level 1 — Operational modules
@@ -42,7 +42,7 @@ Levels describe dependencies between backend business modules. A module may depe
 
 - **Responsibility:** Draft and finalized receipts, quantity verification, discrepancy calculations, review, and confirmation.
 - **Exposes:** Start or resume a receipt, record and review quantities, finalize a confirmed receipt, and retrieve completed receipts.
-- **Depends on:** Identity, Purchase Orders, Inventory.
+- **Depends on:** Core, Purchase Orders, Inventory.
 
 ## Dependency direction
 
@@ -51,7 +51,7 @@ Level 2  Receiving
            ↓
 Level 1  Purchase Orders · Inventory
            ↓
-Level 0  Identity · Suppliers · Products
+Level 0  Core · Suppliers · Products
 ```
 
 ## Module dependencies
@@ -66,12 +66,12 @@ graph TD
         Inventory[Inventory<br/><small>Track usable stock</small>]
     end
     subgraph L0[Level 0 · Foundations]
-        Identity[Identity<br/><small>Authenticate users</small>]
+        Core[Core<br/><small>Authenticate users</small>]
         Suppliers[Suppliers<br/><small>Manage suppliers</small>]
         Products[Products<br/><small>Manage product catalog</small>]
     end
 
-    Receiving --> Identity
+    Receiving --> Core
     Receiving --> PurchaseOrders
     Receiving --> Inventory
     PurchaseOrders --> Suppliers
@@ -83,7 +83,7 @@ graph TD
     classDef foundations fill:#202b3b,stroke:#64758e,color:#e7edf6,stroke-width:1.5px
     class Receiving workflow
     class PurchaseOrders,Inventory operations
-    class Identity,Suppliers,Products foundations
+    class Core,Suppliers,Products foundations
 ```
 
 ## Data flow
@@ -91,8 +91,8 @@ graph TD
 ```mermaid
 flowchart LR
     Worker[Receiving worker] -->|Login, find order, record quantities, confirm| API[Application API]
-    API -->|Authenticate| Identity[Identity]
-    Identity -->|Authenticated user| API
+    API -->|Authenticate| Core[Core]
+    Core -->|Authenticated user| API
     API -->|Search and read order| Orders[Purchase Orders]
     Orders -->|Order and lines| API
     Orders <-->|Supplier details| Suppliers[Suppliers]
@@ -104,7 +104,7 @@ flowchart LR
     Receiving -->|Review result and receipt status| API
     API -->|Display order, receipt, and result| Worker
 
-    Identity --- IdentityData[(User data)]
+    Core --- IdentityData[(User data)]
     Suppliers --- SupplierData[(Supplier data)]
     Products --- ProductData[(Product data)]
     Orders --- OrderData[(Purchase order data)]

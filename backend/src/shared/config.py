@@ -4,6 +4,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     app_name: str = "DockMan API"
     app_env: str = "development"
+    dev_auth_token: str | None = None
     database_url: str = "postgresql+psycopg://dockman:dockman@localhost:5432/dockman"
     cors_origins: str = "http://localhost:5173"
 

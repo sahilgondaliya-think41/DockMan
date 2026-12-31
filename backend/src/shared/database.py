@@ -13,5 +13,6 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False)
 
 
 def get_db():
-    with SessionLocal() as session:
+    """Yield one request-scoped unit of work and commit it only on success."""
+    with SessionLocal.begin() as session:
         yield session

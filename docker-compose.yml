@@ -18,12 +18,14 @@ services:
       context: ./backend
       dockerfile: ../docker/backend/Dockerfile
     environment:
+      APP_ENV: ${APP_ENV:-development}
       DATABASE_URL: postgresql+psycopg://${POSTGRES_USER:-dockman}:${POSTGRES_PASSWORD:-dockman}@db:5432/${POSTGRES_DB:-dockman}
       CORS_ORIGINS: http://localhost:${APP_PORT:-8080}
+      DEV_AUTH_TOKEN: ${DEV_AUTH_TOKEN:-local-dockman-test-token}
     depends_on:
       db:
         condition: service_healthy
-    command: sh -c "alembic upgrade head && uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    command: sh -c 'alembic upgrade head && if [ "$$APP_ENV" = "development" ]; then python scripts/seed_demo_data.py; fi && uvicorn app.main:app --host 0.0.0.0 --port 8000'
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
       interval: 5s

@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DockTalk · Database schema</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        color: #e8edf5;
+        background: #0a101b;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+        -webkit-font-smoothing: antialiased;
+        --line: #28364a;
+        --muted: #93a2b8;
+        --accent: #86a9ff;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-width: 360px; min-height: 100vh; }
+      .topbar {
+        position: sticky;
+        z-index: 4;
+        top: 0;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1.5rem;
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid #1c2737;
+        background: rgb(10 16 27 / 94%);
+        backdrop-filter: blur(16px);
+      }
+      .title-wrap { display: flex; align-items: center; gap: 0.9rem; }
+      .mark {
+        display: grid;
+        width: 38px;
+        height: 38px;
+        place-items: center;
+        border: 1px solid #405a87;
+        border-radius: 12px;
+        background: #172742;
+        color: #a9c1ff;
+        font-weight: 800;
+      }
+      h1 { margin: 0; font-size: 1rem; font-weight: 650; letter-spacing: -0.02em; }
+      .subtitle { margin-top: 0.2rem; color: var(--muted); font-size: 0.78rem; }
+      .actions { display: flex; align-items: center; gap: 0.6rem; }
+      .hint { margin-right: 0.5rem; color: var(--muted); font-size: 0.76rem; }
+      button {
+        min-height: 36px;
+        padding: 0.45rem 0.75rem;
+        border: 1px solid #334258;
+        border-radius: 9px;
+        background: #131d2c;
+        color: #d8e3f5;
+        font: inherit;
+        font-size: 0.78rem;
+        cursor: pointer;
+      }
+      button:hover { border-color: #718bb8; background: #1a2940; }
+      .zoom-level { min-width: 3.2rem; color: #a9bad3; font: 0.75rem ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; text-align: center; }
+      .viewport {
+        width: 100%;
+        height: calc(100vh - 71px);
+        min-height: 420px;
+        overflow: auto;
+        resize: both;
+        border: 1px solid #253348;
+        background: #0b111c;
+      }
+      .canvas {
+        position: relative;
+        width: 1760px;
+        height: 1250px;
+        overflow: hidden;
+        background-color: #0b111c;
+        background-image: radial-gradient(#33445a 0.7px, transparent 0.7px);
+        background-size: 20px 20px;
+      }
+      .viewport::-webkit-resizer { border: 1px solid #405778; border-radius: 3px; background: #18263a; }
+      #lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+      .edge { fill: none; stroke: #526b8f; stroke-width: 1.7; opacity: 0.85; }
+      .edge-label-bg { fill: #111b29; stroke: #2b3c54; stroke-width: 1; }
+      .edge-label { fill: #afc3e4; font-size: 11px; font-weight: 550; text-anchor: middle; dominant-baseline: central; }
+      .table {
+        position: absolute;
+        z-index: 2;
+        width: 250px;
+        overflow: hidden;
+        border: 1px solid #34445a;
+        border-radius: 12px;
+        background: #101927;
+        box-shadow: 0 12px 30px rgb(0 0 0 / 24%);
+        user-select: none;
+      }
+      .table.dragging { z-index: 3; border-color: #91adf1; box-shadow: 0 16px 36px rgb(0 0 0 / 45%); }
+      .table-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.75rem 0.85rem;
+        border-bottom: 1px solid #2b394c;
+        background: #172335;
+        cursor: grab;
+      }
+      .table-head:active { cursor: grabbing; }
+      .table-name { font-size: 0.83rem; font-weight: 700; letter-spacing: 0.01em; }
+      .table-kind { color: #8297b7; font-size: 0.63rem; letter-spacing: 0.08em; text-transform: uppercase; }
+      .field { display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 0.45rem; padding: 0.43rem 0.75rem; border-bottom: 1px solid #1d2938; font-size: 0.69rem; }
+      .field:last-child { border-bottom: 0; }
+      .key { color: #8bb3ff; font-size: 0.61rem; font-weight: 750; text-align: center; }
+      .field-name { color: #dce5f2; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+      .field-type { color: #8694a9; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.61rem; }
+      .field.fk .field-name { color: #b5c9ee; }
+      .field.note { display: block; padding: 0.5rem 0.75rem; color: #91a0b4; font-size: 0.67rem; line-height: 1.45; }
+      .legend { position: fixed; z-index: 4; right: 1rem; bottom: 1rem; display: flex; gap: 1rem; padding: 0.65rem 0.8rem; border: 1px solid #29374b; border-radius: 10px; background: #101927ed; color: var(--muted); font-size: 0.7rem; box-shadow: 0 8px 24px #0004; }
+      .legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+      .legend b { color: #8bb3ff; }
+      @media (max-width: 720px) { .topbar { align-items: flex-start; padding: 0.8rem; } .hint { display: none; } .actions { flex-wrap: wrap; justify-content: flex-end; } .subtitle { max-width: 200px; } }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="title-wrap">
+        <div class="mark" aria-hidden="true">D</div>
+        <div>
+          <h1>DockTalk · Database schema</h1>
+          <div class="subtitle">Receiving MVP · UUID primary keys · PostgreSQL</div>
+        </div>
+      </div>
+      <div class="actions">
+        <span class="hint">Drag table headers to rearrange · scroll to explore</span>
+        <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
+        <span class="zoom-level" id="zoom-level">100%</span>
+        <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
+        <button id="reset" type="button">Reset layout</button>
+      </div>
+    </header>
+    <main class="viewport" aria-label="Draggable database schema diagram">
+      <div class="canvas" id="canvas">
+        <svg id="lines" aria-label="Table relationships">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+              <path d="M 0 0 L 10 5 L 0 10 z" fill="#718bb0" />
+            </marker>
+          </defs>
+        </svg>
+
+        <article class="table" id="users" style="left:40px;top:70px" data-x="40" data-y="70">
+          <header class="table-head"><span class="table-name">users</span><span class="table-kind">identity</span></header>
+          <div class="field"><span class="key">PK</span><span class="field-name">id</span><span class="field-type">uuid</span></div>
+          <div class="field"><span></span><span class="field-name">email</span><span class="field-type">text · unique</span></div>
+          <div class="field"><span></span><span class="field-name">password_hash</span><span class="field-type">text</span></div>
+          <div class="field"><span></span><span class="field-name">display_name</span><span class="field-type">text</span></div>
+          <div class="field"><span></span><span class="field-name">created_at</span><span class="field-type">timestamptz</span></div>
+          <div class="field note">One application-level admin account type. No role or permission tables.</div>
+        </article>
+
+        <article class="table" id="suppliers" style="left:370px;top:70px" data-x="370" data-y="70">
+          <header class="table-head"><span class="table-name">suppliers</span><span class="table-kind">catalog</span></header>
+          <div class="field"><span class="key">PK</span><span class="field-name">id</span><span class="field-type">uuid</span></div>
+          <div class="field"><span></span><span class="field-name">name</span><span class="field-type">text</span></div>
+          <div class="field"><span></span><span class="field-name">created_at</span><span class="field-type">timestamptz</span></div>
+        </article>
+
+        <article class="table" id="products" style="left:370px;top:380px" data-x="370" data-y="380">
+          <header class="table-head"><span class="table-name">products</span><span class="table-kind">catalog</span></header>
+          <div class="field"><span class="key">PK</span><span class="field-name">id</span><span class="field-type">uuid</span></div>
+          <div class="field"><span></span><span class="field-name">sku</span><span class="field-type">text · unique</span></div>
+          <div class="field"><span></span><span class="field-name">name</span><span class="field-type">text</span></div>
+          <div class="field"><span></span><span class="field-name">unit</span><span class="field-type">text</span></div>
+          <div class="field"><span></span><span class="field-name">created_at</span><span class="field-type">timestamptz</span></div>
+        </article>
+
+        <article class="table" id="purchase_orders" style="left:700px;top:70px" data-x="700" data-y="70">
+          <header class="table-head"><span class="table-name">purchase_orders</span><span class="table-kind">ordering</span></header>
+          <div class="field"><span class="key">PK</span><span class="field-name">id</span><span class="field-type">uuid</span></div>
+          <div class="field"><span></span><span class="field-name">order_number</span><span class="field-type">text · unique</span></div>
+          <div class="field fk"><span class="key">FK</span><span class="field-name">supplier_id</span><span class="field-type">uuid</span></div>
+          <div class="field"><span></span><span class="field-name">ordered_at</span><span class="field-type">timestamptz</span></div>
+          <div class="field"><span></span><span class="field-name">status</span><span class="field-type">text</span></div>
+        </article>
+
+        <article class="table" id="purchase_order_lines" style="left:700px;top:440px" data-x="700" data-y="440">
+          <header class="table-head"><span class="table-name">purchase_order_lines</span><span class="table-kind">ordering</span></header>
+          <div class="field"><span class="key">PK</span><span class="field-name">id</span><span class="field-type">uuid</span></div>
+          <div class="field fk"><span class="key">FK</span><span class="field-name">purchase_order_id</span><span class="field-type">uuid</span></div>
+          <div class="field fk"><span class="key">FK</span><span class="field-name">product_id</span><span class="field-type">uuid</span></div>
+          <div class="field"><span></span><span class="field-name">ordered_quantity</span><span class="field-type">integer</span></div>
+          <div class="field"><span></span><span class="field-name">unit_price</span><span class="field-type">numeric · nullable</span></div>
+        </article>
+
+        <article class="table" id="receipts" style="left:1030px;top:70px" data-x="1030" data-y="70">
+          <header class="table-head"><span class="table-name">receipts</span><span class="table-kind">receiving</span></header>
+          <div class="field"><span class="key">PK</span><span class="field-name">id</span><span class="field-type">uuid</span></div>
+          <div class="field fk"><span class="key">FK</span><span class="field-name">purchase_order_id</span><span class="field-type">uuid · unique</span></div>
+          <div class="field fk"><span class="key">FK</span><span class="field-name">created_by_user_id</span><span class="field-type">uuid</span></div>
+          <div class="field"><span></span><span class="field-name">status</span><span class="field-type">text</span></div>
+          <div class="field"><span></span><span class="field-name">finalized_at</span><span class="field-type">timestamptz · nullable</span></div>
+          <div class="field"><span></span><span class="field-name">created_at</span><span class="field-type">timestamptz</span></div>
+          <div class="field note">One draft or finalized receipt per order. Status: draft or finalized.</div>
+        </article>
+
+        <article class="table" id="receipt_lines" style="left:1030px;top:440px" data-x="1030" data-y="440">
+          <header class="table-head"><span class="table-name">receipt_lines</span><span class="table-kind">receiving</span></header>
+          <div class="field"><span class="key">PK</span><span class="field-name">id</span><span class="field-type">uuid</span></div>
+          <div class="field fk"><span class="key">FK</span><span class="field-name">receipt_id</span><span class="field-type">uuid</span></div>
+          <div class="field fk"><span class="key">FK</span><span class="field-name">purchase_order_line_id</span><span class="field-type">uuid · unique</span></div>
+          <div class="field"><span></span><span class="field-name">delivered_quantity</span><span class="field-type">integer · nullable</span></div>
+          <div class="field"><span></span><span class="field-name">damaged_quantity</span><span class="field-type">integer · nullable</span></div>
+          <div class="field"><span></span><span class="field-name">is_verified</span><span class="field-type">boolean</span></div>
+          <div class="field note">Null quantities mean unverified. Derive missing, excess, and accepted counts.</div>
+        </article>
+
+        <article class="table" id="inventory" style="left:1360px;top:380px" data-x="1360" data-y="380">
+          <header class="table-head"><span class="table-name">inventory</span><span class="table-kind">stock</span></header>
+          <div class="field"><span class="key">PK</span><span class="field-name">id</span><span class="field-type">uuid</span></div>
+          <div class="field fk"><span class="key">FK</span><span class="field-name">product_id</span><span class="field-type">uuid · unique</span></div>
+          <div class="field"><span></span><span class="field-name">on_hand_quantity</span><span class="field-type">integer</span></div>
+          <div class="field"><span></span><span class="field-name">updated_at</span><span class="field-type">timestamptz</span></div>
+          <div class="field note">Single inventory location in the MVP.</div>
+        </article>
+
+        <article class="table" id="stock_movements" style="left:1360px;top:760px" data-x="1360" data-y="760">
+          <header class="table-head"><span class="table-name">stock_movements</span><span class="table-kind">stock</span></header>
+          <div class="field"><span class="key">PK</span><span class="field-name">id</span><span class="field-type">uuid</span></div>
+          <div class="field fk"><span class="key">FK</span><span class="field-name">receipt_id</span><span class="field-type">uuid</span></div>
+          <div class="field fk"><span class="key">FK</span><span class="field-name">product_id</span><span class="field-type">uuid</span></div>
+          <div class="field"><span></span><span class="field-name">quantity_delta</span><span class="field-type">integer</span></div>
+          <div class="field"><span></span><span class="field-name">created_at</span><span class="field-type">timestamptz</span></div>
+          <div class="field note">Unique (receipt_id, product_id) prevents duplicate receipt stock postings.</div>
+        </article>
+
+      </div>
+    </main>
+    <aside class="legend" aria-label="Diagram key">
+      <span><b>PK</b> Primary key</span>
+      <span><b>FK</b> Foreign key</span>
+      <span>UUID IDs throughout</span>
+    </aside>
+    <script>
+      const canvas = document.querySelector('#canvas')
+      const svg = document.querySelector('#lines')
+      const viewport = document.querySelector('.viewport')
+      const initial = new Map([...document.querySelectorAll('.table')].map((table) => [table.id, [Number(table.dataset.x), Number(table.dataset.y)]]))
+      const relations = [
+        ['suppliers', 'purchase_orders', '1 : many'],
+        ['purchase_orders', 'purchase_order_lines', '1 : many'],
+        ['products', 'purchase_order_lines', '1 : many'],
+        ['purchase_orders', 'receipts', '1 : 0..1'],
+        ['users', 'receipts', '1 : many'],
+        ['receipts', 'receipt_lines', '1 : many'],
+        ['purchase_order_lines', 'receipt_lines', '1 : 0..1'],
+        ['products', 'inventory', '1 : 0..1'],
+        ['receipts', 'stock_movements', '1 : many'],
+        ['products', 'stock_movements', '1 : many'],
+      ]
+
+      function drawRelations() {
+        svg.replaceChildren()
+        const ns = 'http://www.w3.org/2000/svg'
+        for (const [fromId, toId, label] of relations) {
+          const from = document.getElementById(fromId)
+          const to = document.getElementById(toId)
+          const x1 = from.offsetLeft + from.offsetWidth / 2
+          const y1 = from.offsetTop + from.offsetHeight / 2
+          const x2 = to.offsetLeft + to.offsetWidth / 2
+          const y2 = to.offsetTop + to.offsetHeight / 2
+          const dx = x2 - x1
+          const dy = y2 - y1
+          const curve = Math.max(42, Math.min(130, Math.abs(dx) * 0.22 + Math.abs(dy) * 0.12))
+          const c1x = x1 + (Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) * curve : 0)
+          const c1y = y1 + (Math.abs(dy) >= Math.abs(dx) ? Math.sign(dy) * curve : 0)
+          const c2x = x2 - (Math.abs(dx) > Math.abs(dy) ? Math.sign(dx) * curve : 0)
+          const c2y = y2 - (Math.abs(dy) >= Math.abs(dx) ? Math.sign(dy) * curve : 0)
+          const path = document.createElementNS(ns, 'path')
+          path.setAttribute('d', `M ${x1} ${y1} C ${c1x} ${c1y}, ${c2x} ${c2y}, ${x2} ${y2}`)
+          path.setAttribute('class', 'edge')
+          path.setAttribute('marker-end', 'url(#arrow)')
+          svg.append(path)
+          const lx = (x1 + x2) / 2
+          const ly = (y1 + y2) / 2
+          const width = label.length * 6.4 + 15
+          const bg = document.createElementNS(ns, 'rect')
+          bg.setAttribute('x', String(lx - width / 2))
+          bg.setAttribute('y', String(ly - 10))
+          bg.setAttribute('width', String(width))
+          bg.setAttribute('height', '20')
+          bg.setAttribute('rx', '6')
+          bg.setAttribute('class', 'edge-label-bg')
+          svg.append(bg)
+          const text = document.createElementNS(ns, 'text')
+          text.setAttribute('x', String(lx))
+          text.setAttribute('y', String(ly))
+          text.setAttribute('class', 'edge-label')
+          text.textContent = label
+          svg.append(text)
+        }
+      }
+
+      let drag = null
+      let zoom = 1
+      function setZoom(nextZoom) {
+        const next = Math.max(0.5, Math.min(1.75, nextZoom))
+        const centerX = (viewport.scrollLeft + viewport.clientWidth / 2) / zoom
+        const centerY = (viewport.scrollTop + viewport.clientHeight / 2) / zoom
+        zoom = next
+        canvas.style.zoom = String(zoom)
+        document.querySelector('#zoom-level').textContent = `${Math.round(zoom * 100)}%`
+        viewport.scrollLeft = Math.max(0, centerX * zoom - viewport.clientWidth / 2)
+        viewport.scrollTop = Math.max(0, centerY * zoom - viewport.clientHeight / 2)
+        drawRelations()
+      }
+
+      document.querySelector('#zoom-in').addEventListener('click', () => setZoom(zoom + 0.1))
+      document.querySelector('#zoom-out').addEventListener('click', () => setZoom(zoom - 0.1))
+
+      document.querySelectorAll('.table-head').forEach((header) => {
+        header.addEventListener('pointerdown', (event) => {
+          const table = header.closest('.table')
+          drag = { table, startX: event.clientX, startY: event.clientY, left: table.offsetLeft, top: table.offsetTop }
+          table.classList.add('dragging')
+          header.setPointerCapture(event.pointerId)
+          event.preventDefault()
+        })
+        header.addEventListener('pointermove', (event) => {
+          if (!drag || !header.hasPointerCapture(event.pointerId)) return
+          const scale = zoom
+          const x = Math.max(8, Math.min(canvas.offsetWidth - drag.table.offsetWidth - 8, drag.left + (event.clientX - drag.startX) / scale))
+          const y = Math.max(8, Math.min(canvas.offsetHeight - drag.table.offsetHeight - 8, drag.top + (event.clientY - drag.startY) / scale))
+          drag.table.style.left = `${x}px`
+          drag.table.style.top = `${y}px`
+          drawRelations()
+        })
+        header.addEventListener('pointerup', () => {
+          if (drag) drag.table.classList.remove('dragging')
+          drag = null
+        })
+        header.addEventListener('pointercancel', () => {
+          if (drag) drag.table.classList.remove('dragging')
+          drag = null
+        })
+      })
+
+      document.querySelector('#reset').addEventListener('click', () => {
+        for (const [id, [x, y]] of initial) {
+          const table = document.getElementById(id)
+          table.style.left = `${x}px`
+          table.style.top = `${y}px`
+        }
+        setZoom(1)
+        viewport.scrollTo({ left: 0, top: 0 })
+        drawRelations()
+      })
+
+      drawRelations()
+      window.addEventListener('resize', drawRelations)
+    </script>
+  </body>
+</html>

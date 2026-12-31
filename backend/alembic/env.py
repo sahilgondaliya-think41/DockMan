@@ -1,6 +1,7 @@
 from sqlalchemy import engine_from_config, pool
 
 from alembic import context
+from modules.inventory import repository as inventory_repository  # noqa: F401
 from modules.products import repository as product_repository  # noqa: F401
 from modules.purchase_orders import repository as purchase_order_repository  # noqa: F401
 from modules.suppliers import repository as supplier_repository  # noqa: F401

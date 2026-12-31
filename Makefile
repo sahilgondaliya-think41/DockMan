@@ -1,4 +1,4 @@
-.PHONY: up down logs install migrate migration test lint build
+.PHONY: up down logs install migrate migration seed test lint build
 
 up:
 	docker compose up --build
@@ -20,11 +20,15 @@ migration:
 	@test -n "$(message)" || (echo "Usage: make migration message='describe change'" && exit 1)
 	cd backend && alembic revision --autogenerate -m "$(message)"
 
+seed:
+	docker compose run --build --rm backend sh -c "alembic upgrade head && python scripts/seed_demo_data.py"
+
 test:
 	cd backend && .venv/bin/pytest
 
 lint:
-	cd backend && .venv/bin/ruff check src tests alembic
+	cd backend && .venv/bin/ruff check src tests alembic scripts
+	cd backend && .venv/bin/python scripts/check_status_enums.py
 	cd frontend && npm run lint
 
 build:

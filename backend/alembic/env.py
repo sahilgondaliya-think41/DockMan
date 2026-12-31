@@ -1,10 +1,11 @@
-from alembic import context
 from sqlalchemy import engine_from_config, pool
 
+from alembic import context
+from modules.products import repository as product_repository  # noqa: F401
+from modules.purchase_orders import repository as purchase_order_repository  # noqa: F401
+from modules.suppliers import repository as supplier_repository  # noqa: F401
 from shared.config import settings
 from shared.database import Base
-
-# Import module models here as modules are introduced so Alembic can discover them.
 
 config = context.config
 config.set_main_option("sqlalchemy.url", settings.database_url.replace("%", "%%"))

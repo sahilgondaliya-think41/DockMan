@@ -32,3 +32,5 @@ target-version = "py312"
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP"]
+# Keep string-backed lifecycle enums on StrEnum; project status-field typing is checked by make lint.
+extend-select = ["UP042"]

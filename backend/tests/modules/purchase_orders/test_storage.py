@@ -163,15 +163,18 @@ def seed_catalog_order(
             order_number=order.order_number,
             supplier_id=order.supplier_id,
             ordered_at=order.ordered_at,
-            status=status,
+            status="open",
             lines=order.lines,
         )
+        repository = SqlAlchemyPurchaseOrderRepository(session)
         store_order(
             order,
-            SqlAlchemyPurchaseOrderRepository(session),
+            repository,
             SqlAlchemySupplierCatalog(session),
             SqlAlchemyProductCatalog(session),
         )
+        if status == "closed":
+            order = close_order(order_number, repository)
     return order
 
 

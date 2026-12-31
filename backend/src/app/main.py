@@ -3,11 +3,13 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.auth import require_authenticated_user
 from app.dependencies import (
+    get_inventory_repository,
     get_product_catalog,
     get_purchase_order_repository,
     get_supplier_catalog,
 )
 from app.dev_auth import DevelopmentAuthenticationAdapter, create_dev_auth_router
+from modules.inventory.api import create_router as create_inventory_router
 from modules.purchase_orders.api import create_router
 from shared.config import settings
 
@@ -30,6 +32,13 @@ app.include_router(
     create_router(
         get_purchase_order_repository,
         get_supplier_catalog,
+        get_product_catalog,
+        require_authenticated_user,
+    )
+)
+app.include_router(
+    create_inventory_router(
+        get_inventory_repository,
         get_product_catalog,
         require_authenticated_user,
     )

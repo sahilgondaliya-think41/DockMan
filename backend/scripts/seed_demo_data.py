@@ -1,4 +1,4 @@
-"""Seed repeatable local Purchase Orders demo records for browser testing."""
+"""Seed repeatable local purchasing and inventory demo records."""
 
 from sqlalchemy import text
 
@@ -20,6 +20,15 @@ PRODUCTS = (
     ("20000000-0000-4000-8000-000000000006", "DM-GLASS-06", "Safety glasses", "pair"),
     ("20000000-0000-4000-8000-000000000007", "DM-CABLE-07", "Reusable cable ties", "pack"),
     ("20000000-0000-4000-8000-000000000008", "DM-LIGHT-08", "Portable work light", "unit"),
+    ("20000000-0000-4000-8000-000000000009", "KB-001", "Keyboards", "each"),
+    ("20000000-0000-4000-8000-00000000000a", "MN-001", "Monitors", "each"),
+    ("20000000-0000-4000-8000-00000000000b", "MS-001", "Mice", "each"),
+)
+
+OPENING_BALANCES = (
+    ("20000000-0000-4000-8000-000000000009", 100),
+    ("20000000-0000-4000-8000-00000000000a", 40),
+    ("20000000-0000-4000-8000-00000000000b", 75),
 )
 
 ORDERS = (
@@ -92,6 +101,15 @@ def seed_demo_data() -> None:
                 ),
                 {"id": product_id, "sku": sku, "name": name, "unit": unit},
             )
+        for product_id, quantity in OPENING_BALANCES:
+            connection.execute(
+                text(
+                    "INSERT INTO inventory (id, product_id, on_hand_quantity) "
+                    "VALUES (gen_random_uuid(), :product_id, :quantity) "
+                    "ON CONFLICT (product_id) DO NOTHING"
+                ),
+                {"product_id": product_id, "quantity": quantity},
+            )
         for order_id, number, supplier_id, ordered_at, status in ORDERS:
             connection.execute(
                 text(
@@ -123,7 +141,10 @@ def seed_demo_data() -> None:
                     "quantity": quantity,
                 },
             )
-    print("Demo data is ready: 4 suppliers, 8 products, 5 purchase orders, and 12 lines.")
+    print(
+        "Demo data is ready: 4 suppliers, 11 products, 3 opening balances, "
+        "5 purchase orders, and 12 lines."
+    )
 
 
 if __name__ == "__main__":

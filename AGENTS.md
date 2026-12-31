@@ -1,21 +1,23 @@
 # Repository Guidelines
 
-## Project Structure & Module Organization
+## Before Making Changes
 
-The current `dock_talk` workspace has no visible application source, tests, or assets. When adding the first module, keep related code together and document the location of source files, tests, and any fixtures or assets in the root README. Keep generated build output and local configuration out of version control.
+- Read `README.md` for project setup and development commands.
+- Inspect the worktree and relevant history before editing. Preserve existing user or agent changes.
+- Identify the owning module before implementing behavior. Reuse its public APIs and ports. Do not import another module's internal files. See `skills/scalable-modular-monolith/SKILL.md` for boundary rules.
+- Use a descriptive task branch for each feature or fix. Do not make feature changes directly on `main`.
 
-## Build, Test, and Development Commands
+## Implementation and Verification
 
-The workspace has no build manifest or task runner configuration. When introducing tooling, document the dependency installation, local run, build, and test commands in the README. For each command, include the working directory and any required runtime version or configuration. Update those examples whenever a command changes.
+- Keep each change focused on one coherent outcome and follow conventions in nearby code.
+- Add comments for non-obvious behavior or constraints. Add file-level descriptions only when a file's purpose is not clear from its name and contents.
+- Add or update tests for changed behavior and relevant edge cases. Run the relevant project checks documented in `README.md` before committing.
+- Review `git status` and the full diff before staging. Stage only files related to the task.
 
-## Coding Style & Naming Conventions
+## Git and Collaboration
 
-Match the indentation, naming, and file layout of neighboring code once those conventions exist. Use descriptive names that reflect each module’s purpose. If you add a formatter or linter, check in its configuration and document how to run it locally.
-
-## Testing Guidelines
-
-The workspace has no configured test framework or coverage threshold. When adding behavior, include tests for the expected result and relevant edge cases. For a bug fix, cover the failure that prompted the change. Follow the chosen framework’s test discovery conventions and document how to run a focused test and the full suite.
-
-## Commit & Pull Request Guidelines
-
-Git history is unavailable in this workspace. Use short, imperative commit subjects such as `Document local setup`. In a pull request, explain what changed and why, list the checks you ran, and link the related issue if one exists. Include screenshots when a change affects the interface.
+- Use concise, descriptive commit subjects, preferably in `type(scope): summary` form, such as `fix(auth): handle expired authorization`.
+- Never commit secrets, `.env` files, credentials, generated dependencies, or build output.
+- Do not overwrite another contributor's work, force-push shared branches, or rewrite shared history.
+- Ask the user before creating a pull request. Push only the intended branch when the task authorizes it.
+- Read `skills/git-essentials/SKILL.md` for the complete Git workflow.
